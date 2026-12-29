@@ -1,0 +1,47 @@
+name: Build Andarium IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Andarium/**'
+      - '.github/workflows/build-andarium.yml'
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app && xcodebuild -version
+
+      - name: Package Android runtime frameworks
+        run: Kernarium/scripts/package-ios-frameworks.sh --runtimes android
+
+      - name: Stage system image
+        run: Andarium/scripts/stage-system-image.py
+
+      - name: Archive unsigned
+        run: |
+          xcodebuild archive \
+            -project Andarium/Andarium.xcodeproj \
+            -scheme Andarium \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Andarium.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/Andarium.xcarchive/Products/Applications/Andarium.app" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP" && zip -qr Andarium-unsigned.ipa Payload
+          ls -la Andarium-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: andarium-unsigned-ipa
+          path: ${{ runner.temp }}/Andarium-unsigned.ipa
