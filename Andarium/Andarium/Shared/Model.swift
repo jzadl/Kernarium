@@ -1167,6 +1167,39 @@ final class AppModel {
         }
     }
     private var alerts: [AppAlert] = []
+    /// An APK file another app handed Andarium (Files, a download): the root
+    /// asks "Do you want to install this app?" and Install runs the same
+    /// install as Settings' Install APK. Added by the jzadl fork.
+    var pendingApkInstall: URL?
+
+    /// A file opened from outside: an app package asks first, anything else
+    /// is left alone.
+    func openExternalFile(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        guard ["apk", "apks", "xapk", "apkm"].contains(ext) else { return }
+        pendingApkInstall = url
+    }
+
+    /// The person said Install: Android starts first when it is not running,
+    /// and the install follows once it is up.
+    func confirmPendingApkInstall() {
+        guard let url = pendingApkInstall else { return }
+        pendingApkInstall = nil
+        if case .running = phase {
+            installPicked(url)
+            return
+        }
+        if case .home = phase {
+            start(.normal)
+        }
+        Task { @MainActor [weak self] in
+            while let self, !self.phase.isRunningPhase {
+                if case .failed = self.phase { return }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            self?.installPicked(url)
+        }
+    }
     /// The answer to `alert`: only the one that was on screen goes.
     func answerAlert(_ id: AppAlert.ID) {
         guard alerts.first?.id == id else { return }

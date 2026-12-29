@@ -217,5 +217,22 @@ nonisolated struct AndroidAppShortcuts: AppShortcutsProvider {
             shortTitle: "Open Android App",
             systemImageName: "square.grid.2x2"
         )
+        AppShortcut(
+            intent: StartVirtualMachineIntent(),
+            phrases: [
+                "Start Android in \(.applicationName)",
+                "Start the virtual machine in \(.applicationName)",
+            ],
+            shortTitle: "Start Virtual Machine",
+            systemImageName: "play.circle"
+        )
+        AppShortcut(
+            intent: TurnOnJitIntent(),
+            phrases: [
+                "Turn on JIT in \(.applicationName)",
+            ],
+            shortTitle: "Turn On JIT",
+            systemImageName: "bolt.circle"
+        )
     }
 }

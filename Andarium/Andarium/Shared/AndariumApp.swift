@@ -118,6 +118,16 @@ final class AndariumSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         connect(scene)
+        // An APK opened from Files or a download (jzadl fork).
+        for context in options.urlContexts {
+            model?.openExternalFile(context.url)
+        }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts {
+            model?.openExternalFile(context.url)
+        }
     }
 
     func connect(_ scene: UIWindowScene) {
@@ -217,6 +227,19 @@ struct RootView: View {
             model.followVoiceOver()
         }
         .onChange(of: model.phase) { model.followRunForKeyBar() }
+        // An APK opened from outside asks before it installs (jzadl fork).
+        .confirmationDialog(
+            "Do you want to install this app?",
+            isPresented: Binding(
+                get: { model.pendingApkInstall != nil },
+                set: { if !$0 { model.pendingApkInstall = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Install") { model.confirmPendingApkInstall() }
+            Button("Cancel", role: .cancel) { model.pendingApkInstall = nil }
+        } message: {
+            Text(model.pendingApkInstall?.lastPathComponent ?? "")
+        }
         .onChange(of: model.keyBarShown) { model.syncKeyBarShowing() }
         // A new screen replaces the old one under VoiceOver's cursor: it
         // starts again at the top, and hears what the run now is.
