@@ -19,7 +19,9 @@ workflows:
           dependencies/prepare.sh --product ios-x86-device
           dependencies/build-ios-x86.sh --platform ios
       - name: Package Android runtime frameworks
-        script: Kernarium/scripts/package-ios-frameworks.sh --runtimes android
+        script: |
+          export KERNARIUM_DEVICE_GPU_PREFIX="$CM_BUILD_DIR/.build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64"
+          Kernarium/scripts/package-ios-frameworks.sh --runtimes android
       - name: Stage system image
         script: Andarium/scripts/stage-system-image.py
       - name: Archive unsigned
