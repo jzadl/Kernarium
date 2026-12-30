@@ -9,9 +9,15 @@ workflows:
       - name: Show Xcode version
         script: xcodebuild -version
       - name: Install build tools
-        script: brew install ninja cmake
+        script: |
+          set -e
+          brew install ninja cmake meson pkg-config autoconf automake libtool gettext gperf groff
+          python3 -m pip install mako packaging pyyaml
+          meson --version
+          python3 -c 'import mako, packaging, yaml'
       - name: Build Apple GPU dependencies
         script: |
+          set -e
           dependencies/prepare.sh --product apple-gpu-vulkan-experiment
           dependencies/build-apple-gpu.sh --platform ios
           dependencies/prepare.sh --product ios-network
@@ -20,12 +26,14 @@ workflows:
           dependencies/build-ios-x86.sh --platform ios
       - name: Package Android runtime frameworks
         script: |
+          set -e
           export KERNARIUM_DEVICE_GPU_PREFIX="$CM_BUILD_DIR/.build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64"
           Kernarium/scripts/package-ios-frameworks.sh --runtimes android
       - name: Stage system image
         script: Andarium/scripts/stage-system-image.py
       - name: Archive unsigned
         script: |
+          set -e
           mkdir -p "$CM_BUILD_DIR/build"
           xcodebuild archive \
             -project Andarium/Andarium.xcodeproj \
@@ -36,6 +44,7 @@ workflows:
             CODE_SIGNING_ALLOWED=NO
       - name: Package IPA
         script: |
+          set -e
           mkdir -p "$CM_BUILD_DIR/build/Payload"
           cp -R "$CM_BUILD_DIR/build/Andarium.xcarchive/Products/Applications/Andarium.app" "$CM_BUILD_DIR/build/Payload/"
           cd "$CM_BUILD_DIR/build" && zip -qr Andarium-unsigned.ipa Payload
