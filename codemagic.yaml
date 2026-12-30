@@ -16,6 +16,21 @@ workflows:
           meson --version
           python3 -c 'import mako, packaging, yaml'
           xcodebuild -downloadComponent MetalToolchain
+      - name: Download prebuilt kernel and Android release
+        script: |
+          set -e
+          base=https://github.com/imxieyi/Kernarium/releases/download/andarium-1.4
+          mkdir -p .build/kernel/artifacts /tmp/prebuilts
+          curl -fL --retry 3 -o /tmp/prebuilts/kernel.tar.gz "$base/android-6.18-arm64-4k-20261223-kcrc3-android-arm64.tar.gz"
+          tar -xzf /tmp/prebuilts/kernel.tar.gz -C .build/kernel/artifacts
+          ls .build/kernel/artifacts
+          curl -fL --retry 3 -o /tmp/prebuilts/release.tar.gz "$base/lineage24-mainline6.18-4k-20261224-los24-r44.tar.gz"
+          curl -fL --retry 3 -o /tmp/prebuilts/aot.tar.gz "$base/lineage24-mainline6.18-4k-20261224-los24-r44-aot.tar.gz"
+          tar -xzf /tmp/prebuilts/release.tar.gz -C /tmp/prebuilts
+          tar -xzf /tmp/prebuilts/aot.tar.gz -C /tmp/prebuilts
+          ls /tmp/prebuilts
+          android/lineage-24/tools/install-release.py --source /tmp/prebuilts/lineage24-mainline6.18-4k-20261224-los24-r44 --aot-artifact /tmp/prebuilts/lineage24-mainline6.18-4k-20261224-los24-r44-aot
+          ls .build/android/releases .build/android/aot
       - name: Build Apple GPU dependencies
         script: |
           set -e
