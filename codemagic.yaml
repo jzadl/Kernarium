@@ -15,6 +15,7 @@ workflows:
           python3 -m pip install mako packaging pyyaml
           meson --version
           python3 -c 'import mako, packaging, yaml'
+          xcodebuild -downloadComponent MetalToolchain
       - name: Build Apple GPU dependencies
         script: |
           set -e
