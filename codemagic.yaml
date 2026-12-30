@@ -45,6 +45,27 @@ workflows:
           set -e
           export KERNARIUM_DEVICE_GPU_PREFIX="$CM_BUILD_DIR/.build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64"
           Kernarium/scripts/package-ios-frameworks.sh --runtimes android
+      - name: Install accepted graphics recording
+        script: |
+          set -e
+          # The accepted prewarm recording is not in the prebuilt tarballs; the
+          # official 1.4 IPA carries it at andarium-system/prewarm.jsonl.
+          # Extract only that file and verify it against the tracked digest.
+          curl -fL --retry 3 -o /tmp/prebuilts/official.ipa https://github.com/imxieyi/Kernarium/releases/download/andarium-1.4/Andarium-1.4-27.ipa
+          mkdir -p .build/android/prewarm
+          python3 - <<'PY'
+          import hashlib, zipfile
+          src = "Payload/Andarium.app/andarium-system/prewarm.jsonl"
+          dst = ".build/android/prewarm/20261224-los24-r44.jsonl"
+          with zipfile.ZipFile("/tmp/prebuilts/official.ipa") as z:
+              data = z.read(src)
+          digest = hashlib.sha256(data).hexdigest()
+          expected = "afd6079c12f5e8d7af24334cb04c691861b8547693a2a5dd7f67c93e73415207"
+          assert digest == expected, f"prewarm sha256 {digest} != accepted {expected}"
+          open(dst, "wb").write(data)
+          print(f"installed {dst} ({len(data)} bytes, sha256 ok)")
+          PY
+          rm -f /tmp/prebuilts/official.ipa
       - name: Stage system image
         script: Andarium/scripts/stage-system-image.py
       - name: Archive unsigned
