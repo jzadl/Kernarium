@@ -11,7 +11,13 @@ workflows:
       - name: Install build tools
         script: brew install ninja cmake
       - name: Build Apple GPU dependencies
-        script: dependencies/build-apple-gpu.sh --platform ios
+        script: |
+          dependencies/prepare.sh --product apple-gpu-vulkan-experiment
+          dependencies/build-apple-gpu.sh --platform ios
+          dependencies/prepare.sh --product ios-network
+          dependencies/build-ios-network.sh --platform ios
+          dependencies/prepare.sh --product ios-x86-device
+          dependencies/build-ios-x86.sh --platform ios
       - name: Package Android runtime frameworks
         script: Kernarium/scripts/package-ios-frameworks.sh --runtimes android
       - name: Stage system image
