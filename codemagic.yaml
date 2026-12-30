@@ -8,6 +8,8 @@ workflows:
     scripts:
       - name: Show Xcode version
         script: xcodebuild -version
+      - name: Install build tools
+        script: brew install ninja cmake
       - name: Package Android runtime frameworks
         script: Kernarium/scripts/package-ios-frameworks.sh --runtimes android
       - name: Stage system image
