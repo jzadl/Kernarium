@@ -10,6 +10,8 @@ workflows:
         script: xcodebuild -version
       - name: Install build tools
         script: brew install ninja cmake
+      - name: Build Apple GPU dependencies
+        script: dependencies/build-apple-gpu.sh --platform ios
       - name: Package Android runtime frameworks
         script: Kernarium/scripts/package-ios-frameworks.sh --runtimes android
       - name: Stage system image
